@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>用户注册</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: "微软雅黑", sans-serif; }
+        body { background: #f5f5f5; display: flex; justify-content: center; align-items: center; height: 100vh; }
+        .register-container {
+            width: 350px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        .title-bar {
+            background: #ff99aa;
+            color: white;
+            padding: 15px;
+            text-align: center;
+            font-size: 18px;
+            font-weight: bold;
+        }
+        .form-area {
+            padding: 20px;
+        }
+        .form-item {
+            margin-bottom: 15px;
+        }
+        .form-item label {
+            display: block;
+            margin-bottom: 5px;
+            color: #666;
+        }
+        .form-item input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+        /* 验证码区域 */
+        .code-item {
+            display: flex;
+            gap: 10px;
+        }
+        .code-item input {
+            flex: 1;
+        }
+        .code-btn {
+            width: 100px;
+            background: #f0f0f0;
+            color: #666;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 12px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .btn-area {
+            margin-top: 20px;
+        }
+        .register-btn {
+            width: 100%;
+            padding: 10px;
+            border: none;
+            border-radius: 5px;
+            font-size: 14px;
+            cursor: pointer;
+            background: #ff99aa;
+            color: white;
+        }
+        .link-area {
+            text-align: center;
+            margin-top: 15px;
+            font-size: 12px;
+            color: #999;
+        }
+        .link-area a {
+            color: #ff99aa;
+            text-decoration: none;
+        }
+        #result {
+            margin-top: 15px;
+            padding: 10px;
+            background: #f8f8f8;
+            border-radius: 5px;
+            font-size: 12px;
+            color: #666;
+            white-space: pre-wrap;
+        }
+    </style>
+</head>
+<body>
+<div class="register-container">
+    <div class="title-bar">用户注册</div>
+    <div class="form-area">
+        <div class="form-item">
+            <label>账号</label>
+            <input type="text" id="username" placeholder="请设置用户名">
+        </div>
+        <div class="form-item">
+            <label>密码</label>
+            <input type="password" id="password" placeholder="请设置密码">
+        </div>
+        <!-- 验证码输入框 -->
+        <div class="form-item code-item">
+            <div style="flex:1;">
+                <label>验证码</label>
+                <input type="text" id="verifyCode" placeholder="请输入4位验证码">
+            </div>
+            <div class="code-btn" id="codeBtn" onclick="refreshCode()">点击获取</div>
+        </div>
+
+        <div class="btn-area">
+            <button class="register-btn" onclick="register()">注册</button>
+        </div>
+
+        <div class="link-area">
+            已有账号？<a href="login.html">立即登录</a>
+        </div>
+
+        <div id="result"></div>
+    </div>
+</div>
+
+<script src="verifyCode.js"></script>
+<script>
+    const baseUrl = 'http://localhost:8080/user';
+    let verifyCode = '';
+
+    // 页面加载时生成验证码
+    window.onload = function() {
+        refreshCode();
+    }
+
+    // 刷新验证码
+    function refreshCode() {
+        verifyCode = VerifyCode.generate();
+        document.getElementById('codeBtn').innerText = verifyCode;
+    }
+
+    // 注册功能（校验验证码）
+    function register() {
+        const username = document.getElementById('username').value;
+        const password = document.getElementById('password').value;
+        const inputCode = document.getElementById('verifyCode').value;
+
+        // 基础校验
+        if (!username || !password) {
+            document.getElementById('result').textContent = '账号/密码不能为空！';
+            return;
+        }
+        if (!inputCode) {
+            document.getElementById('result').textContent = '验证码不能为空！';
+            return;
+        }
+
+        // 校验验证码
+        if (!VerifyCode.check(inputCode)) {
+            document.getElementById('result').textContent = '验证码错误！';
+            refreshCode(); // 刷新验证码
+            return;
+        }
+
+        // 调用注册接口
+        fetch(`${baseUrl}/register`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username, password })
+        })
+        .then(res => res.json())
+        .then(data => {
+            document.getElementById('result').textContent = JSON.stringify(data, null, 2);
+            if (data.code === 200) {
+                alert('注册成功！请登录');
+                window.location.href = 'login.html';
+            } else {
+                refreshCode(); // 注册失败刷新验证码
+            }
+        })
+        .catch(err => {
+            document.getElementById('result').textContent = '注册失败：' + err.message;
+            refreshCode();
+        });
+    }
+</script>
+</body>
+</html>
